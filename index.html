@@ -127,6 +127,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-rad
   border:2px dashed var(--rose);opacity:0;transform:translateY(20px) scale(.9);transition:all .7s .5s}
 .voucher.on{opacity:1;transform:none}
 .voucher h3{font-family:"Great Vibes";font-weight:400;font-size:40px;margin:0;color:#7d1060;line-height:1.1}
+.mute{position:fixed;left:14px;bottom:14px;z-index:5;min-height:44px;padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.16);font-size:15px;backdrop-filter:blur(4px)}
 canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
 .note{position:fixed;left:12px;bottom:8px;font-size:13px;opacity:.6}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
@@ -189,8 +190,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
     <div class="player">
       <div id="box-player" style="display:grid;place-items:center">
         <div class="vinyl" id="vinyl"></div>
-        <button class="playbtn" id="play" aria-label="Play music box">▶</button>
-        <p class="lyric" id="lyric">press play</p>
+        <p class="lyric">pick a song ♪</p>
       </div>
       <div id="yt-player" hidden>
         <div class="tv" id="tv"></div>
@@ -215,6 +215,7 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 </section>
 
 <button class="back" id="back" hidden>Back ‹</button>
+<button class="mute" id="mute" hidden aria-label="Mute music" aria-pressed="false">♪ on</button>
 <canvas id="fx"></canvas>
 
 <script>
@@ -250,7 +251,6 @@ Happy birthday, my love. Thank you for being my home.`,
   framePhoto: "photos/portrait.jpg",
   popPhotos: ["photos/selfie.jpg","photos/us.jpg","photos/your-smile.jpg","photos/cafe-close.jpg"],
   songs: [
-    {title:"Happy Birthday (music box)", artist:"played right here", link:""},
     {title:"Cariad", artist:"The Royston Club", yt:"0rwDr8bmeGE"},
     {title:"FaSHioN", artist:"CORTIS", yt:"42wfEs7oIP8"},
     {title:"Hold On, We're Going Home", artist:"Arctic Monkeys (cover)", yt:"RvA3q0ZU-NQ"}
@@ -281,18 +281,15 @@ $('#wall').innerHTML = CONFIG.journey.map(([src, c, pos], i) =>
   `<figure class="pol" style="transform:rotate(${(i%2?1:-1)*(2+i%3*2)}deg);animation-delay:${i*.08}s;margin:0">${img(src, pos)}<figcaption>${esc(c)}</figcaption></figure>`).join('');
 $('#frame').innerHTML = img(CONFIG.framePhoto, '50% 30%');
 $('#songs').innerHTML = CONFIG.songs.map((s, i) =>
-  `<li class="${i?'':'now'}" data-i="${i}" tabindex="0" role="button"><div><b>${esc(s.title)}</b><br><em>${esc(s.artist)}</em></div><span style="margin-left:auto;font-size:20px" aria-hidden="true">${s.yt?'▶':'♪'}</span></li>`).join('');
+  `<li class="${i?'':'now'}" data-i="${i}" tabindex="0" role="button"><div><b>${esc(s.title)}</b><br><em>${esc(s.artist)}</em></div><span style="margin-left:auto;font-size:20px" aria-hidden="true">▶</span></li>`).join('');
 function pickSong(i){
   const song = CONFIG.songs[i];
   document.querySelectorAll('#songs li').forEach((li, k) => li.classList.toggle('now', k === i));
-  stopMusic();
+  pauseBg();
   if (song.yt) {
     $('#box-player').hidden = true; $('#yt-player').hidden = false;
     $('#yt-link').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(song.yt);
     $('#tv').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(song.yt)}?autoplay=1&rel=0&playsinline=1" title="${esc(song.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
-  } else {
-    $('#tv').innerHTML = ''; $('#yt-player').hidden = true; $('#box-player').hidden = false;
-    playMusic();
   }
 }
 document.querySelectorAll('#songs li').forEach(li => {
@@ -317,7 +314,8 @@ function show(id){
   scenes.forEach(s => $('#s-' + s).classList.toggle('on', s === id));
   $('#back').hidden = !['journey','moment','playlist','gift'].includes(id);
   if (id === 'moment') typeLetter();
-  if (id !== 'playlist') { stopMusic(); $('#tv').innerHTML = ''; }
+  if (id !== 'playlist' && $('#tv').innerHTML) { $('#tv').innerHTML = ''; $('#yt-player').hidden = true; $('#box-player').hidden = false;
+    document.querySelectorAll('#songs li').forEach(li => li.classList.remove('now')); resumeBg(); }
 }
 $('#back').onclick = () => show('menu');
 document.querySelectorAll('.item').forEach(b => b.onclick = () => { b.classList.add('seen'); show(b.dataset.go); });
@@ -346,36 +344,48 @@ function typeLetter(){
   }, 28);
 }
 
-/* music box: Happy Birthday melody (public domain) via Web Audio */
+/* background music box: Happy Birthday (public domain), looping from the first tap */
 const N = {G4:392,A4:440,B4:493.9,C5:523.3,D5:587.3,E5:659.3,F5:698.5,G5:784};
 const tune = [['G4',.75],['G4',.25],['A4',1],['G4',1],['C5',1],['B4',2],['G4',.75],['G4',.25],['A4',1],['G4',1],['D5',1],['C5',2],
   ['G4',.75],['G4',.25],['G5',1],['E5',1],['C5',1],['B4',1],['A4',2],['F5',.75],['F5',.25],['E5',1],['C5',1],['D5',1],['C5',3]];
-const lines = ['Happy birthday to you','Happy birthday to you','Happy birthday, dear Cariad','Happy birthday to you ♡'];
-let ctx, playing = false, timers = [];
-function stopMusic(){
-  playing = false; timers.forEach(clearTimeout); timers = [];
-  $('#vinyl').classList.remove('spin'); $('#play').textContent = '▶';
-  if (ctx) { ctx.close(); ctx = null; }
-}
-function playMusic(){
-  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { $('#lyric').textContent = 'sound is not available here'; return; }
-  playing = true; $('#vinyl').classList.add('spin'); $('#play').textContent = '❚❚';
-  const beat = .5; let t = ctx.currentTime + .1, idx = 0, lineAt = [0,6,12,19];
-  tune.forEach(([note, d], i) => {
-    const li = lineAt.indexOf(i);
-    if (li > -1) timers.push(setTimeout(() => $('#lyric').textContent = lines[li], (t - ctx.currentTime) * 1000));
+const BEAT = .5, LOOP = tune.reduce((a, [, d]) => a + d, 0) * BEAT + 1.5;
+let ctx = null, master = null, nextAt = 0, muted = false, paused = false;
+function scheduleTune(start){
+  let t = start;
+  tune.forEach(([note, d]) => {
     [1, 2].forEach((m, k) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.type = k ? 'sine' : 'triangle'; o.frequency.value = N[note] * m;
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(k ? .06 : .22, t + .01);
-      g.gain.exponentialRampToValueAtTime(.001, t + Math.max(d * beat, .4) + .6);
-      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + d * beat + .8);
+      g.gain.exponentialRampToValueAtTime(.001, t + Math.max(d * BEAT, .4) + .6);
+      o.connect(g).connect(master); o.start(t); o.stop(t + d * BEAT + .8);
     });
-    t += d * beat;
+    t += d * BEAT;
   });
-  timers.push(setTimeout(() => { stopMusic(); $('#lyric').textContent = 'make a wish ✦'; burst(60); }, (t - ctx.currentTime + .8) * 1000));
 }
-$('#play').onclick = () => playing ? stopMusic() : playMusic();
+function loop(){
+  if (!ctx) return;
+  if (ctx.state === 'running' && nextAt < ctx.currentTime + 1) {
+    const at = Math.max(nextAt, ctx.currentTime + .1); scheduleTune(at); nextAt = at + LOOP;
+  }
+  setTimeout(loop, 500);
+}
+function startBg(){
+  if (ctx) { if (!muted && !paused && ctx.state !== 'running') ctx.resume(); return; }
+  try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  master = ctx.createGain(); master.gain.value = .8; master.connect(ctx.destination);
+  nextAt = 0; loop(); $('#mute').hidden = false;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+function pauseBg(){ paused = true; if (ctx) ctx.suspend(); }
+function resumeBg(){ paused = false; if (ctx && !muted) ctx.resume(); }
+startBg();  /* plays at once where the browser allows it, otherwise on the first tap */
+['pointerdown','keydown','touchstart'].forEach(ev => addEventListener(ev, startBg, {passive:true}));
+$('#mute').onclick = e => {
+  e.stopPropagation(); muted = !muted;
+  if (muted) { if (ctx) ctx.suspend(); } else if (!paused) { ctx ? ctx.resume() : startBg(); }
+  $('#mute').textContent = muted ? '♪ off' : '♪ on'; $('#mute').setAttribute('aria-pressed', String(muted));
+};
 
 /* gift */
 const box = $('#giftbox');
