@@ -15,6 +15,7 @@
    LAYOUT: one centred stage per scene, full screen, Back pill top right, swaps with a soft fade. */
 :root{color-scheme:dark;--plum:#2a0420;--mag:#ff1fb4;--ivory:#fbf4e8;--gold:#e9c46a;--ink:#3a1a2c;--rose:#c8164b}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;color:#fff;font:17px/1.55 "Cormorant Garamond",Georgia,serif;overflow-x:clip;
   background:linear-gradient(105deg,#14010e 0%,var(--plum) 18%,#8c0a6a 55%,var(--mag) 100%) fixed}
@@ -105,7 +106,12 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-rad
 @keyframes spin{to{transform:rotate(360deg)}}
 .songs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .songs li{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.1);min-height:56px}
-.songs li.now{background:rgba(255,255,255,.24)}
+.songs li{cursor:pointer;transition:background .2s}.songs li:hover{background:rgba(255,255,255,.18)}
+.songs li.now{background:rgba(255,255,255,.28);box-shadow:inset 3px 0 0 var(--gold)}
+.songs li:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.tv{width:min(420px,86vw);aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 20px 44px rgba(0,0,0,.55);border:6px solid #1a0a14}
+.tv iframe{width:100%;height:100%;border:0;display:block}
+.yt-alt{font-size:14px;margin-top:10px;opacity:.85;text-align:center}.yt-alt a{color:var(--gold)}
 .songs b{font-weight:600;font-size:18px}.songs em{opacity:.8;font-size:15px}
 .songs a{margin-left:auto;color:var(--gold);font-size:15px;white-space:nowrap}
 .playbtn{width:52px;height:52px;border-radius:50%;background:var(--ivory);color:var(--rose);font-size:20px;flex:none;margin-top:18px}
@@ -181,9 +187,15 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 <section class="scene" id="s-playlist" aria-label="Playlist">
   <div class="deck">
     <div class="player">
-      <div class="vinyl" id="vinyl"></div>
-      <button class="playbtn" id="play" aria-label="Play music box">▶</button>
-      <p class="lyric" id="lyric">press play</p>
+      <div id="box-player" style="display:grid;place-items:center">
+        <div class="vinyl" id="vinyl"></div>
+        <button class="playbtn" id="play" aria-label="Play music box">▶</button>
+        <p class="lyric" id="lyric">press play</p>
+      </div>
+      <div id="yt-player" hidden>
+        <div class="tv" id="tv"></div>
+        <p class="yt-alt">Video not showing? <a id="yt-link" href="#" target="_blank" rel="noopener">Open it on YouTube ↗</a></p>
+      </div>
     </div>
     <div><h2 class="script" style="text-align:left;font-size:clamp(38px,6vw,56px)">Our Songs</h2><ul class="songs" id="songs"></ul></div>
   </div>
@@ -239,9 +251,9 @@ Happy birthday, my love. Thank you for being my home.`,
   popPhotos: ["photos/selfie.jpg","photos/us.jpg","photos/your-smile.jpg","photos/road-trip.jpg"],
   songs: [
     {title:"Happy Birthday (music box)", artist:"played right here", link:""},
-    {title:"Cariad", artist:"The Royston Club", link:"https://www.youtube.com/results?search_query=Cariad+The+Royston+Club"},
-    {title:"FaSHioN", artist:"CORTIS", link:"https://www.youtube.com/results?search_query=CORTIS+FaSHioN"},
-    {title:"Hold On, We're Going Home", artist:"Arctic Monkeys (cover)", link:"https://www.youtube.com/results?search_query=Arctic+Monkeys+Hold+On+We%27re+Going+Home"}
+    {title:"Cariad", artist:"The Royston Club", yt:"0rwDr8bmeGE"},
+    {title:"FaSHioN", artist:"CORTIS", yt:"42wfEs7oIP8"},
+    {title:"Hold On, We're Going Home", artist:"Arctic Monkeys (cover)", yt:"RvA3q0ZU-NQ"}
   ],
   gift: {title:"A day, all yours", text:"Good for one whole day planned by me: breakfast in bed, your favourite places, and dinner under the stars. Redeem anytime."}
 };
@@ -269,7 +281,24 @@ $('#wall').innerHTML = CONFIG.journey.map(([src, c, pos], i) =>
   `<figure class="pol" style="transform:rotate(${(i%2?1:-1)*(2+i%3*2)}deg);animation-delay:${i*.08}s;margin:0">${img(src, pos)}<figcaption>${esc(c)}</figcaption></figure>`).join('');
 $('#frame').innerHTML = img(CONFIG.framePhoto, '50% 30%');
 $('#songs').innerHTML = CONFIG.songs.map((s, i) =>
-  `<li class="${i?'':'now'}"><div><b>${esc(s.title)}</b><br><em>${esc(s.artist)}</em></div>${s.link?`<a href="${esc(s.link)}" target="_blank" rel="noopener">listen ↗</a>`:''}</li>`).join('');
+  `<li class="${i?'':'now'}" data-i="${i}" tabindex="0" role="button"><div><b>${esc(s.title)}</b><br><em>${esc(s.artist)}</em></div><span style="margin-left:auto;font-size:20px" aria-hidden="true">${s.yt?'▶':'♪'}</span></li>`).join('');
+function pickSong(i){
+  const song = CONFIG.songs[i];
+  document.querySelectorAll('#songs li').forEach((li, k) => li.classList.toggle('now', k === i));
+  stopMusic();
+  if (song.yt) {
+    $('#box-player').hidden = true; $('#yt-player').hidden = false;
+    $('#yt-link').href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(song.yt);
+    $('#tv').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(song.yt)}?autoplay=1&rel=0&playsinline=1" title="${esc(song.title)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+  } else {
+    $('#tv').innerHTML = ''; $('#yt-player').hidden = true; $('#box-player').hidden = false;
+    playMusic();
+  }
+}
+document.querySelectorAll('#songs li').forEach(li => {
+  li.onclick = () => pickSong(+li.dataset.i);
+  li.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickSong(+li.dataset.i); } };
+});
 $('#v-title').textContent = CONFIG.gift.title;
 $('#v-text').textContent = CONFIG.gift.text;
 
@@ -288,7 +317,7 @@ function show(id){
   scenes.forEach(s => $('#s-' + s).classList.toggle('on', s === id));
   $('#back').hidden = !['journey','moment','playlist','gift'].includes(id);
   if (id === 'moment') typeLetter();
-  if (id !== 'playlist') stopMusic();
+  if (id !== 'playlist') { stopMusic(); $('#tv').innerHTML = ''; }
 }
 $('#back').onclick = () => show('menu');
 document.querySelectorAll('.item').forEach(b => b.onclick = () => { b.classList.add('seen'); show(b.dataset.go); });
