@@ -9,7 +9,7 @@ A single-page interactive birthday gift: tap the envelope to open a card, then c
 
 ## Personalise
 
-Open `index.html` and edit the `CONFIG` block near the bottom: name, date, letter, captions, songs and the gift voucher. Photos go in `photos` as image URLs or `data:` URIs. Leave it empty to keep the drawn placeholders.
+Open `index.html` and edit the `CONFIG` block near the bottom: name, date, letter, captions, songs and the gift voucher. Photos live in the `photos/` folder. The `journey` list sets each polaroid (file, caption, crop focus), `framePhoto` is the framed photo next to the letter, and `popPhotos` are the four that pop out of the envelope.
 
 ## Run
 

@@ -78,7 +78,7 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-rad
 .pol{background:#fff;padding:9px 9px 34px;box-shadow:0 12px 26px rgba(0,0,0,.4);color:var(--ink);position:relative;
   transition:transform .3s;animation:drop .7s backwards}
 .pol:hover{transform:rotate(0) scale(1.08)!important;z-index:2}
-.pol svg,.pol img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.pol svg,.pol img,.pop img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 .pol figcaption{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-family:"Great Vibes";font-size:21px}
 @keyframes drop{from{opacity:0;transform:translateY(-40px) rotate(0)}}
 @media(max-width:600px){.wall{grid-template-columns:repeat(2,minmax(0,170px))}}
@@ -204,7 +204,6 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 
 <button class="back" id="back" hidden>Back ‹</button>
 <canvas id="fx"></canvas>
-<p class="note">Sample names, text and photos: swap them in the CONFIG block.</p>
 
 <script>
 {
@@ -214,9 +213,19 @@ const CONFIG = {
   date: "07 · 12 · 2026",
   letter: `Happy birthday, love. On your special day I just want to say thank you for being born into this world and bringing so much happiness into my life. You are the most beautiful thing that has ever happened to me, and I hope we get to celebrate many, many more birthdays together. I love you so much, today and always.`,
   signature: "— yours, always",
-  // photos: leave empty to use drawn placeholders, or paste data:image/jpeg;base64,... strings
-  photos: [],
-  captions: ["first date","beach day","us","sunset","road trip","your smile","that dinner","forever"],
+  // polaroid wall: [file, caption, crop focus]
+  journey: [
+    ["photos/first-date.jpg","first date","50% 74%"],
+    ["photos/football-day.jpg","football day","38% 55%"],
+    ["photos/us.jpg","us","50% 30%"],
+    ["photos/sunset.jpg","sunset","50% 55%"],
+    ["photos/road-trip.jpg","road trip","40% 50%"],
+    ["photos/your-smile.jpg","your smile","50% 40%"],
+    ["photos/camping.jpg","camping","50% 70%"],
+    ["photos/forever.jpg","forever","50% 55%"]
+  ],
+  framePhoto: "photos/portrait.jpg",
+  popPhotos: ["photos/selfie.jpg","photos/us.jpg","photos/your-smile.jpg","photos/road-trip.jpg"],
   songs: [
     {title:"Happy Birthday (music box)", artist:"played right here", link:""},
     {title:"Our first song", artist:"add a title", link:"https://www.youtube.com"},
@@ -237,16 +246,16 @@ const placeholder = (i, ratio = 1) => {
   <path d="M28 ${h} c0-26 44-26 44 0z" fill="#fff" opacity=".85"/>
   <path d="M78 ${h*.18} c-4-5-11 0-4 6l4 3 4-3c7-6 0-11-4-6z" fill="#fff" opacity=".9"/></svg>`;
 };
-const photo = (i, ratio) => CONFIG.photos[i] ? `<img src="${esc(CONFIG.photos[i])}" alt="">` : placeholder(i, ratio);
+const img = (src, pos = '50% 50%') => `<img src="${esc(src)}" alt="" loading="lazy" style="object-position:${esc(pos)}">`;
 
 /* fill content */
 $('#card-name').textContent = 'my dearest ' + CONFIG.name;
 $('#card-date').textContent = CONFIG.date;
 $('#to-name').textContent = CONFIG.name;
 $('.seal').textContent = CONFIG.name[0] || '♥';
-$('#wall').innerHTML = CONFIG.captions.map((c, i) =>
-  `<figure class="pol" style="transform:rotate(${(i%2?1:-1)*(2+i%3*2)}deg);animation-delay:${i*.08}s;margin:0">${photo(i)}<figcaption>${esc(c)}</figcaption></figure>`).join('');
-$('#frame').innerHTML = photo(2, 1.25);
+$('#wall').innerHTML = CONFIG.journey.map(([src, c, pos], i) =>
+  `<figure class="pol" style="transform:rotate(${(i%2?1:-1)*(2+i%3*2)}deg);animation-delay:${i*.08}s;margin:0">${img(src, pos)}<figcaption>${esc(c)}</figcaption></figure>`).join('');
+$('#frame').innerHTML = img(CONFIG.framePhoto, '50% 30%');
 $('#songs').innerHTML = CONFIG.songs.map((s, i) =>
   `<li class="${i?'':'now'}"><div><b>${esc(s.title)}</b><br><em>${esc(s.artist)}</em></div>${s.link?`<a href="${esc(s.link)}" target="_blank" rel="noopener">listen ↗</a>`:''}</li>`).join('');
 $('#v-title').textContent = CONFIG.gift.title;
@@ -256,7 +265,7 @@ $('#v-text').textContent = CONFIG.gift.text;
 const pops = [[-62,-10,-8],[96,-4,7],[-50,64,6],[100,60,-6]];
 $('#env').insertAdjacentHTML('beforeend', pops.map(([x,y,r], i) =>
   `<div class="pop" style="left:${x}%;top:${y}%;width:30%;transition-delay:${.9+i*.15}s;transform-origin:center">
-   <div style="background:#fff;padding:5px 5px 16px;transform:rotate(${r}deg);box-shadow:0 8px 18px rgba(0,0,0,.4)">${placeholder(i+3)}</div></div>`).join('')
+   <div style="background:#fff;padding:5px 5px 16px;transform:rotate(${r}deg);box-shadow:0 8px 18px rgba(0,0,0,.4)">${CONFIG.popPhotos[i] ? img(CONFIG.popPhotos[i], '50% 35%') : placeholder(i+3)}</div></div>`).join('')
   + `<div class="pop" style="left:42%;top:96%;font-size:30px;transition-delay:1.6s" aria-hidden="true">♡ ♡</div>`);
 
 /* scene routing */
