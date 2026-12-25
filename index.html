@@ -20,7 +20,7 @@ body{margin:0;color:#fff;font:17px/1.55 "Cormorant Garamond",Georgia,serif;overf
   background:linear-gradient(105deg,#14010e 0%,var(--plum) 18%,#8c0a6a 55%,var(--mag) 100%) fixed}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;
   background:radial-gradient(60% 50% at 50% 40%,rgba(255,200,240,.16),transparent 70%)}
-.scene{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+.scene{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;
   padding:72px max(4vw,16px) 40px;overflow-y:auto;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
 .scene.on{opacity:1;visibility:visible}
 .script{font-family:"Great Vibes",cursive;font-weight:400;line-height:1.05;text-align:center;margin:0 0 .3em;
@@ -84,9 +84,9 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-rad
 @media(max-width:600px){.wall{grid-template-columns:repeat(2,minmax(0,170px))}}
 
 /* letter */
-.moment{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:28px;align-items:center;max-width:860px;width:100%}
+.moment{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.6fr);gap:28px;align-items:center;max-width:960px;width:100%}
 .paper{background:linear-gradient(135deg,#fffdf8,#efe8dc);color:var(--ink);padding:28px 30px;border-radius:3px;position:relative;
-  box-shadow:0 18px 40px rgba(0,0,0,.4);transform:rotate(-1.5deg);min-height:300px;font-size:18px;line-height:1.6}
+  box-shadow:0 18px 40px rgba(0,0,0,.4);transform:rotate(-1.5deg);min-height:300px;font-size:17px;line-height:1.55}
 .paper p{margin:0;white-space:pre-line}
 .paper .caret{display:inline-block;width:1px;height:1em;background:var(--ink);vertical-align:-2px;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
@@ -209,10 +209,21 @@ canvas#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-in
 {
 /* ================= CONFIG: change everything here ================= */
 const CONFIG = {
-  name: "Luna",
-  date: "07 · 12 · 2026",
-  letter: `Happy birthday, love. On your special day I just want to say thank you for being born into this world and bringing so much happiness into my life. You are the most beautiful thing that has ever happened to me, and I hope we get to celebrate many, many more birthdays together. I love you so much, today and always.`,
-  signature: "— yours, always",
+  name: "My Cariad",
+  seal: "C",
+  date: "26 · 12 · 2026 · twenty-three years of you",
+  letter: `Happy birthday, my cariad.
+
+Twenty-three years ago today, the world quietly became a better place, and it took me a while to find out why. Now I know: it was waiting for you.
+
+I keep thinking about the little things. The painting we made side by side, my devil next to your angel. The afternoon on the football field. Holding on to you on the back of the bike, the wind in your hair. Sitting by the lake while the sky turned pink and neither of us said a word, because we didn't need to. None of them were grand moments, but they are the ones I would choose again, every single time.
+
+You make ordinary days feel like something worth remembering. You make me want to be softer, braver and better than I was yesterday.
+
+I can't promise that every day will be easy. But I promise to keep choosing you, on the good days and the hard ones, today and in every year that comes after this one.
+
+Happy birthday, my love. Thank you for being my home.`,
+  signature: "— Hendy Rizki",
   // polaroid wall: [file, caption, crop focus]
   journey: [
     ["photos/first-date.jpg","first date","50% 74%"],
@@ -228,8 +239,9 @@ const CONFIG = {
   popPhotos: ["photos/selfie.jpg","photos/us.jpg","photos/your-smile.jpg","photos/road-trip.jpg"],
   songs: [
     {title:"Happy Birthday (music box)", artist:"played right here", link:""},
-    {title:"Our first song", artist:"add a title", link:"https://www.youtube.com"},
-    {title:"The one from the car", artist:"add a title", link:"https://www.youtube.com"}
+    {title:"Cariad", artist:"The Royston Club", link:"https://www.youtube.com/results?search_query=Cariad+The+Royston+Club"},
+    {title:"FaSHioN", artist:"CORTIS", link:"https://www.youtube.com/results?search_query=CORTIS+FaSHioN"},
+    {title:"Hold On, We're Going Home", artist:"Arctic Monkeys (cover)", link:"https://www.youtube.com/results?search_query=Arctic+Monkeys+Hold+On+We%27re+Going+Home"}
   ],
   gift: {title:"A day, all yours", text:"Good for one whole day planned by me: breakfast in bed, your favourite places, and dinner under the stars. Redeem anytime."}
 };
@@ -249,10 +261,10 @@ const placeholder = (i, ratio = 1) => {
 const img = (src, pos = '50% 50%') => `<img src="${esc(src)}" alt="" loading="lazy" style="object-position:${esc(pos)}">`;
 
 /* fill content */
-$('#card-name').textContent = 'my dearest ' + CONFIG.name;
+$('#card-name').textContent = 'for ' + CONFIG.name;
 $('#card-date').textContent = CONFIG.date;
 $('#to-name').textContent = CONFIG.name;
-$('.seal').textContent = CONFIG.name[0] || '♥';
+$('.seal').textContent = CONFIG.seal || CONFIG.name[0] || '♥';
 $('#wall').innerHTML = CONFIG.journey.map(([src, c, pos], i) =>
   `<figure class="pol" style="transform:rotate(${(i%2?1:-1)*(2+i%3*2)}deg);animation-delay:${i*.08}s;margin:0">${img(src, pos)}<figcaption>${esc(c)}</figcaption></figure>`).join('');
 $('#frame').innerHTML = img(CONFIG.framePhoto, '50% 30%');
@@ -309,7 +321,7 @@ function typeLetter(){
 const N = {G4:392,A4:440,B4:493.9,C5:523.3,D5:587.3,E5:659.3,F5:698.5,G5:784};
 const tune = [['G4',.75],['G4',.25],['A4',1],['G4',1],['C5',1],['B4',2],['G4',.75],['G4',.25],['A4',1],['G4',1],['D5',1],['C5',2],
   ['G4',.75],['G4',.25],['G5',1],['E5',1],['C5',1],['B4',1],['A4',2],['F5',.75],['F5',.25],['E5',1],['C5',1],['D5',1],['C5',3]];
-const lines = ['Happy birthday to you','Happy birthday to you','Happy birthday, dear ' + CONFIG.name,'Happy birthday to you ♡'];
+const lines = ['Happy birthday to you','Happy birthday to you','Happy birthday, dear Cariad','Happy birthday to you ♡'];
 let ctx, playing = false, timers = [];
 function stopMusic(){
   playing = false; timers.forEach(clearTimeout); timers = [];
